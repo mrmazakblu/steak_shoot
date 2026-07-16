@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post 394 Steak Shoot</title>
+    <style>
+        :root {
+            --navy-blue: #1e3a8a;
+            --gold: #d97706;
+            --crimson: #991b1b;
+            --neutral-light: #f1f5f9;
+            --text-dark: #1e293b;
+        }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 30px 20px;
+            background: #f8fafc;
+            color: var(--text-dark);
+        }
+        h1 {
+            text-align: center;
+            color: var(--navy-blue);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 2.5rem;
+            margin-bottom: 25px;
+        }
+        .control-panel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+            background: white;
+            padding: 15px 30px;
+            border-radius: 12px;
+            border: 2px solid var(--gold);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            margin-bottom: 35px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 28px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+        }
+        button:active { transform: scale(0.97); }
+        .btn-draw { background: var(--navy-blue); color: white; }
+        .btn-draw:hover { filter: brightness(1.2); }
+        .btn-reset { background: var(--crimson); color: white; }
+        .btn-reset:hover { filter: brightness(1.2); }
+
+        .vol-control { display: flex; align-items: center; gap: 8px; font-weight: bold; }
+        .stats { font-size: 1.1rem; font-weight: 800; color: var(--navy-blue); margin: 0; }
+
+        /* 4-Line Board Styles */
+        .board-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+        }
+        .suit-row {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center;
+            gap: 20px;
+            background: var(--neutral-light);
+            padding: 10px 15px;
+            border-radius: 10px;
+        }
+        .suit-label {
+            width: 50px;
+            font-size: 3rem;
+            text-align: center;
+            font-weight: bold;
+            line-height: 1;
+        }
+        .cards-line {
+            display: grid !important;
+            grid-template-columns: repeat(13, 1fr) !important;
+            gap: 8px;
+            width: 100%;
+        }
+        .card-cell {
+            background: white;
+            padding: 20px 0;
+            font-size: 1.5rem;
+            font-weight: 800;
+            border-radius: 8px;
+            color: #cbd5e1; /* Default hidden color style text */
+            text-align: center;
+            border: 2px solid #e2e8f0;
+            transition: all 0.25s ease-out;
+        }
+
+        /* High-Visibility Call Activation States */
+        .card-cell.called {
+            background: #d97706 !important; /* Changes background block to gold when drawn */
+            color: white !important; /* Highlights text bright white */
+            border-color: #d97706 !important;
+            transform: scale(1.05);
+            box-shadow: 0 8px 16px -4px rgba(217, 119, 6, 0.4);
+        }
+        .red-suit { color: var(--crimson); }
+        .black-suit { color: #0f172a; }
+    </style>
+</head>
+<body>
+
+    <h1>Post 394 Steak Shoot</h1>
+    
+    <div class="control-panel">
+        <button class="btn-draw" onclick="drawCard()">🃏 Draw Next Card</button>
+        <button class="btn-reset" onclick="resetGame()">Reset Deck</button>
+        <div class="vol-control">
+            <label for="volume-control">🔊 Volume:</label>
+            <input type="range" id="volume-control" min="0" max="1" step="0.1" value="0.7">
+        </div>
+        <p id="deck-stats" class="stats">Cards Remaining: 52 / 52</p>
+    </div>
+
+    <div class="board-wrapper">
+        <div class="suit-row">
+            <div class="suit-label red-suit">♥️</div>
+            <div id="row-Hearts" class="cards-line"></div>
+        </div>
+        <div class="suit-row">
+            <div class="suit-label red-suit">♦️</div>
+            <div id="row-Diamonds" class="cards-line"></div>
+        </div>
+        <div class="suit-row">
+            <div class="suit-label black-suit">♣️</div>
+            <div id="row-Clubs" class="cards-line"></div>
+        </div>
+        <div class="suit-row">
+            <div class="suit-label black-suit">♠️</div>
+            <div id="row-Spades" class="cards-line"></div>
+        </div>
+    </div>
+
+    <script>
+        const suits = [
+            { name: 'Hearts', symbol: '♥️' },
+            { name: 'Diamonds', symbol: '♦️' },
+            { name: 'Clubs', symbol: '♣️' },
+            { name: 'Spades', symbol: '♠️' }
+        ];
+        const values = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+        let deck = [];
+        const synth = window.speechSynthesis;
+
+        function initGame() {
+            deck = [];
+            document.getElementById('deck-stats').innerText = 'Cards Remaining: 52 / 52';
+            buildMasterDeck();
+            renderLines();
+        }
+
+        function buildMasterDeck() {
+            suits.forEach(suit => {
+                values.forEach(value => {
+                    deck.push({ value, suit });
+                });
+            });
+        }
+
+        function renderLines() {
+            suits.forEach(suit => {
+                const lineContainer = document.getElementById(`row-${suit.name}`);
+                if (!lineContainer) return;
+                lineContainer.innerHTML = '';
+                
+                values.forEach(value => {
+                    const cell = document.createElement('div');
+                    cell.className = 'card-cell';
+                    cell.id = `card-${suit.name}-${value}`;
+                    cell.innerText = `${value}${suit.symbol}`;
+                    lineContainer.appendChild(cell);
+                });
+            });
+        }
+
+        function speakCard(value, suitName) {
+            if (!synth) return;
+            if (synth.speaking) synth.cancel();
+            
+            let fullName = value;
+            if (value === 'J') fullName = 'Jack';
+            if (value === 'Q') fullName = 'Queen';
+            if (value === 'K') fullName = 'King';
+            if (value === 'A') fullName = 'Ace';
+            
+            const utterance = new SpeechSynthesisUtterance(`${fullName} of ${suitName}`);
+            utterance.volume = parseFloat(document.getElementById('volume-control').value);
+            utterance.rate = 0.9;
+            synth.speak(utterance);
+        }
+
+        function drawCard() {
+            if (deck.length === 0) {
+                alert("All cards drawn! Reset to start a new round.");
+                return;
+            }
+            
+            const randIdx = Math.floor(Math.random() * deck.length);
+            const card = deck[randIdx];
+            deck.splice(randIdx, 1);
+            
+            const targetCell = document.getElementById(`card-${card.suit.name}-${card.value}`);
+            if (targetCell) {
+                targetCell.classList.add('called');
+            }
+            
+            document.getElementById('deck-stats').innerText = `Cards Remaining: ${deck.length} / 52`;
+            speakCard(card.value, card.suit.name);
+        }
+
+        function resetGame() {
+            if (confirm("Reset layout and shuffle a new deck?")) {
+                initGame();
+            }
+        }
+
+        window.onload = function() {
+            initGame();
+        };
+    </script>
+</body>
+</html>
